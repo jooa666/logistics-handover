@@ -26,6 +26,31 @@ public class CourierService {
         dao.insert(c);
     }
 
+    /** 修改配送员信息：可改姓名/电话/上限/状态 */
+    public void updateCourier(Courier c) {
+        if (c.getCode() == null || c.getCode().isBlank()) {
+            throw new IllegalArgumentException("配送员编号不能为空");
+        }
+        if (c.getName() == null || c.getName().isBlank()) {
+            throw new IllegalArgumentException("配送员姓名不能为空");
+        }
+        Courier existing = dao.findByCode(c.getCode());
+        if (existing == null) {
+            throw new IllegalArgumentException("配送员不存在：" + c.getCode());
+        }
+        if (c.getDailyLimit() <= 0) {
+            throw new IllegalArgumentException("每日上限必须大于 0");
+        }
+        if (c.getStatus() == null) {
+            c.setStatus(existing.getStatus());
+        }
+        dao.update(c);
+    }
+
+    public Courier findByCode(String code) {
+        return dao.findByCode(code);
+    }
+
     public void disable(String code) {
         if (dao.findByCode(code) == null) {
             throw new IllegalArgumentException("配送员不存在：" + code);

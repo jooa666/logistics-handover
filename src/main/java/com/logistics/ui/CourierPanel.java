@@ -1,6 +1,7 @@
 package com.logistics.ui;
 
 import com.logistics.entity.Courier;
+import com.logistics.entity.CourierStatus;
 import com.logistics.service.CourierService;
 
 import javax.swing.*;
@@ -45,12 +46,15 @@ public class CourierPanel extends JPanel {
 
         JButton addBtn = new JButton("新增");
         addBtn.addActionListener(e -> addCourier());
+        JButton editBtn = new JButton("修改选中");
+        editBtn.addActionListener(e -> editSelected());
         JButton disableBtn = new JButton("停用选中");
         disableBtn.addActionListener(e -> disableSelected());
         JButton refreshBtn = new JButton("刷新");
         refreshBtn.addActionListener(e -> refresh());
 
         panel.add(addBtn);
+        panel.add(editBtn);
         panel.add(disableBtn);
         panel.add(refreshBtn);
         return panel;
@@ -63,8 +67,72 @@ public class CourierPanel extends JPanel {
                     nameField.getText().trim(),
                     phoneField.getText().trim(), limit);
             service.addCourier(c);
+            codeField.setText("");
+            nameField.setText("");
+            phoneField.setText("");
+            limitField.setText("20");
             refresh();
             JOptionPane.showMessageDialog(this, "新增成功");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(),
+                    "提示", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
+    private void editSelected() {
+        int row = table.getSelectedRow();
+        if (row < 0) {
+            JOptionPane.showMessageDialog(this, "请先选中要修改的行");
+            return;
+        }
+        String code = (String) tableModel.getValueAt(row, 0);
+        Courier c = service.findByCode(code);
+        if (c == null) {
+            JOptionPane.showMessageDialog(this, "配送员不存在：" + code);
+            return;
+        }
+
+        JTextField editName = new JTextField(c.getName(), 10);
+        JTextField editPhone = new JTextField(c.getPhone(), 10);
+        JTextField editLimit = new JTextField(String.valueOf(c.getDailyLimit()), 10);
+        JComboBox<CourierStatus> statusBox = new JComboBox<>(CourierStatus.values());
+        statusBox.setSelectedItem(c.getStatus());
+        statusBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                                                          int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof CourierStatus) {
+                    setText(((CourierStatus) value).getLabel());
+                }
+                return this;
+            }
+        });
+
+        JPanel panel = new JPanel(new GridLayout(0, 2, 5, 5));
+        panel.add(new JLabel("编号"));
+        panel.add(new JLabel(code));
+        panel.add(new JLabel("姓名"));
+        panel.add(editName);
+        panel.add(new JLabel("电话"));
+        panel.add(editPhone);
+        panel.add(new JLabel("每日上限"));
+        panel.add(editLimit);
+        panel.add(new JLabel("状态"));
+        panel.add(statusBox);
+
+        int ok = JOptionPane.showConfirmDialog(this, panel, "修改配送员",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (ok != JOptionPane.OK_OPTION) return;
+
+        try {
+            int newLimit = Integer.parseInt(editLimit.getText().trim());
+            Courier updated = new Courier(code, editName.getText().trim(),
+                    editPhone.getText().trim(), newLimit);
+            updated.setStatus((CourierStatus) statusBox.getSelectedItem());
+            service.updateCourier(updated);
+            refresh();
+            JOptionPane.showMessageDialog(this, "修改成功");
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "提示", JOptionPane.WARNING_MESSAGE);

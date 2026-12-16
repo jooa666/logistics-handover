@@ -4,6 +4,7 @@ import com.logistics.dao.CourierDao;
 import com.logistics.dao.DeliveryAttemptDao;
 import com.logistics.entity.Courier;
 import com.logistics.entity.DeliveryAttempt;
+import com.logistics.entity.FailCategory;
 import com.logistics.service.DeliveryAttemptService;
 
 import javax.swing.*;
@@ -19,7 +20,7 @@ public class DeliveryPanel extends JPanel {
     private final CourierDao courierDao = new CourierDao();
 
     private final DefaultTableModel tableModel = new DefaultTableModel(
-            new Object[]{"任务编号", "包裹", "配送员", "阶段", "失败原因"}, 0) {
+            new Object[]{"任务编号", "包裹", "配送员", "阶段", "失败分类", "失败原因"}, 0) {
         @Override
         public boolean isCellEditable(int row, int column) { return false; }
     };
@@ -89,10 +90,34 @@ public class DeliveryPanel extends JPanel {
     private void fail() {
         String code = selectedCode();
         if (code == null) return;
-        String reason = JOptionPane.showInputDialog(this, "请输入失败原因");
-        if (reason == null) return;
+
+        JComboBox<FailCategory> categoryBox = new JComboBox<>(FailCategory.values());
+        categoryBox.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                                                          int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof FailCategory) {
+                    setText(((FailCategory) value).getLabel());
+                }
+                return this;
+            }
+        });
+
+        JTextField reasonField = new JTextField(15);
+        JPanel panel = new JPanel(new GridLayout(0, 1));
+        panel.add(new JLabel("失败原因分类"));
+        panel.add(categoryBox);
+        panel.add(new JLabel("失败说明"));
+        panel.add(reasonField);
+
+        int ok = JOptionPane.showConfirmDialog(this, panel, "登记失败",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (ok != JOptionPane.OK_OPTION) return;
+
         try {
-            service.fail(code, reason.trim());
+            FailCategory category = (FailCategory) categoryBox.getSelectedItem();
+            service.fail(code, category, reasonField.getText().trim());
             refresh();
             JOptionPane.showMessageDialog(this, "已登记失败");
         } catch (Exception ex) {
@@ -125,8 +150,18 @@ public class DeliveryPanel extends JPanel {
             else stage = "待退回";
             Courier c = courierDao.findByCode(a.getCourierCode());
             String courierName = c == null ? a.getCourierCode() : c.getName();
+            String categoryLabel = "";
+            if (a.getFailCategory() != null) {
+                for (FailCategory fc : FailCategory.values()) {
+                    if (fc.name().equals(a.getFailCategory())) {
+                        categoryLabel = fc.getLabel();
+                        break;
+                    }
+                }
+            }
             tableModel.addRow(new Object[]{a.getCode(), a.getPackageCode(),
-                    courierName, stage, a.getFailReason() == null ? "" : a.getFailReason()});
+                    courierName, stage, categoryLabel,
+                    a.getFailReason() == null ? "" : a.getFailReason()});
         }
     }
 }

@@ -45,6 +45,10 @@ public class StatsPanel extends JPanel {
 
     private void stats() {
         try {
+            if (courierBox.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "没有配送员，请先在配送员管理里新增配送员");
+                return;
+            }
             String courierCode = ((String) courierBox.getSelectedItem()).split("-")[0];
             String date = dateField.getText().trim();
             resultArea.setText(attemptService.statsByCourierAndDate(courierCode, date));

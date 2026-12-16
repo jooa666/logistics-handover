@@ -25,8 +25,6 @@ public class AssignPanel extends JPanel {
     public AssignPanel() {
         setLayout(new BorderLayout());
         add(buildForm(), BorderLayout.NORTH);
-        add(new JLabel("  提示：下拉框只显示「待分配 / 已退回」的包裹和「在职」的配送员",
-                SwingConstants.LEFT), BorderLayout.CENTER);
         refresh();
     }
 
@@ -51,6 +49,14 @@ public class AssignPanel extends JPanel {
 
     private void assign() {
         try {
+            if (packageBox.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "没有可分配的包裹，请先在包裹管理里登记包裹");
+                return;
+            }
+            if (courierBox.getSelectedItem() == null) {
+                JOptionPane.showMessageDialog(this, "没有在职配送员，请先在配送员管理里新增配送员");
+                return;
+            }
             String packageCode = ((String) packageBox.getSelectedItem()).split("-")[0];
             String courierCode = ((String) courierBox.getSelectedItem()).split("-")[0];
             String date = dateField.getText().trim();
