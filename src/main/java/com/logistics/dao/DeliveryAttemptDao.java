@@ -9,7 +9,7 @@ import java.util.List;
 
 public class DeliveryAttemptDao {
     public void insert(DeliveryAttempt a) {
-        String sql = "INSERT INTO delivery_attempt(code, package_code, courier_code, assign_date, assign_time, pickup_time, result, fail_reason, return_time) VALUES(?,?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO delivery_attempt(code, package_code, courier_code, assign_date, assign_time, pickup_time, result, fail_reason, fail_category, return_time) VALUES(?,?,?,?,?,?,?,?,?,?)";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, a.getCode());
@@ -20,7 +20,8 @@ public class DeliveryAttemptDao {
             ps.setString(6, a.getPickupTime());
             ps.setString(7, a.getResult());
             ps.setString(8, a.getFailReason());
-            ps.setString(9, a.getReturnTime());
+            ps.setString(9, a.getFailCategory());
+            ps.setString(10, a.getReturnTime());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("新增配送尝试失败", e);
@@ -28,14 +29,15 @@ public class DeliveryAttemptDao {
     }
 
     public void update(DeliveryAttempt a) {
-        String sql = "UPDATE delivery_attempt SET pickup_time=?, result=?, fail_reason=?, return_time=? WHERE code=?";
+        String sql = "UPDATE delivery_attempt SET pickup_time=?, result=?, fail_reason=?, fail_category=?, return_time=? WHERE code=?";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, a.getPickupTime());
             ps.setString(2, a.getResult());
             ps.setString(3, a.getFailReason());
-            ps.setString(4, a.getReturnTime());
-            ps.setString(5, a.getCode());
+            ps.setString(4, a.getFailCategory());
+            ps.setString(5, a.getReturnTime());
+            ps.setString(6, a.getCode());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("更新配送尝试失败", e);
@@ -128,6 +130,23 @@ public class DeliveryAttemptDao {
         return list;
     }
 
+    /** 查某包裹最近 N 条失败记录（按时间倒序），用于判断连续失败 */
+    public List<DeliveryAttempt> findRecentFailedByPackage(String packageCode, int limit) {
+        List<DeliveryAttempt> list = new ArrayList<>();
+        String sql = "SELECT * FROM delivery_attempt WHERE package_code=? AND result='FAILED' ORDER BY id DESC LIMIT ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, packageCode);
+            ps.setInt(2, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException("查询包裹最近失败记录失败", e);
+        }
+        return list;
+    }
+
     private DeliveryAttempt mapRow(ResultSet rs) throws SQLException {
         DeliveryAttempt a = new DeliveryAttempt();
         a.setId(rs.getInt("id"));
@@ -139,6 +158,7 @@ public class DeliveryAttemptDao {
         a.setPickupTime(rs.getString("pickup_time"));
         a.setResult(rs.getString("result"));
         a.setFailReason(rs.getString("fail_reason"));
+        a.setFailCategory(rs.getString("fail_category"));
         a.setReturnTime(rs.getString("return_time"));
         return a;
     }

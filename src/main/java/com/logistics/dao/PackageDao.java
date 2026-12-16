@@ -1,6 +1,7 @@
 package com.logistics.dao;
 
 import com.logistics.entity.PackageStatus;
+import com.logistics.entity.ReviewStatus;
 import com.logistics.util.DBUtil;
 import com.logistics.entity.Package;
 
@@ -10,7 +11,7 @@ import java.util.List;
 
 public class PackageDao {
     public void insert(Package p) {
-        String sql = "INSERT INTO package(code, tracking_no, receiver_name, address, phone, status) VALUES(?,?,?,?,?,?)";
+        String sql = "INSERT INTO package(code, tracking_no, receiver_name, address, phone, status, review_status) VALUES(?,?,?,?,?,?,?)";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, p.getCode());
@@ -19,6 +20,7 @@ public class PackageDao {
             ps.setString(4, p.getAddress());
             ps.setString(5, p.getPhone());
             ps.setString(6, p.getStatus().name());
+            ps.setString(7, p.getReviewStatus().name());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("新增包裹失败", e);
@@ -34,6 +36,18 @@ public class PackageDao {
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new RuntimeException("更新包裹状态失败", e);
+        }
+    }
+
+    public void updateReviewStatus(String code, ReviewStatus reviewStatus) {
+        String sql = "UPDATE package SET review_status=? WHERE code=?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, reviewStatus.name());
+            ps.setString(2, code);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException("更新人工核查状态失败", e);
         }
     }
 
@@ -102,6 +116,7 @@ public class PackageDao {
         p.setAddress(rs.getString("address"));
         p.setPhone(rs.getString("phone"));
         p.setStatus(PackageStatus.valueOf(rs.getString("status")));
+        p.setReviewStatus(ReviewStatus.valueOf(rs.getString("review_status")));
         return p;
     }
 }
